@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body {
+    background: transparent;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 6px;
+  }
+  .widget {
+    width: 100%;
+    max-width: 440px;
+    min-height: 148px;
+    background: rgba(18, 22, 28, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 24px;
+    padding: 15px 16px;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1;
+    min-width: 0;
+  }
+  .meta { font-size: 11.5px; font-weight: 600; color: #9aa4b2; }
+  .meta span { color: #ff3b5c; margin-left: 4px; }
+  .title { font-size: 20px; font-weight: 800; margin-top: 4px; line-height: 1.15; display: flex; align-items: flex-start; gap: 6px; }
+  .book { color: #ff3b5c; font-size: 18px; flex-shrink: 0; }
+  .bottom { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .ring {
+    width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+    background: conic-gradient(#ff3b5c var(--deg, 270deg), rgba(255,59,92,0.2) 0deg);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .ring::before {
+    content: ""; position: absolute; inset: 4px;
+    background: #14181f; border-radius: 50%;
+  }
+  .ring span { position: relative; font-size: 13.5px; font-weight: 700; }
+  .next-label { font-size: 11px; color: #8b95a5; }
+  .next-subj { font-size: 12.5px; font-weight: 700; margin-top: 2px; line-height: 1.2; }
+  .right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    font-size: 11.5px;
+    min-width: 155px;
+    max-width: 185px;
+  }
+  .row { color: #8b95a5; display: flex; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row b { color: #d0d7e2; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .row.active { color: #ff3b5c; font-weight: 700; }
+  .row.active b { color: #ff3b5c; }
+  .dayoff-box {
+    width: 100%;
+    text-align: center;
+    padding: 8px 4px;
+  }
+  .dayoff-tag { font-size: 12px; font-weight: 700; color: #ff3b5c; letter-spacing: 0.4px; }
+  .dayoff-title { font-size: 24px; font-weight: 800; margin-top: 4px; }
+  .dayoff-sub { font-size: 12.5px; color: #9aa4b2; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="widget" id="widget"></div>
+
+<script>
+const BELLS = [
+  { start: "08:30", end: "09:15" },
+  { start: "09:25", end: "10:10" },
+  { start: "10:20", end: "11:05" },
+  { start: "11:20", end: "12:05" },
+  { start: "12:15", end: "13:00" },
+  { start: "13:10", end: "13:55" },
+  { start: "14:05", end: "14:50" }
+];
+
+const DAY_NAMES = {
+  0: "Воскресенье",
+  1: "Понедельник",
+  2: "Вторник",
+  3: "Среда",
+  4: "Четверг",
+  5: "Пятница",
+  6: "Суббота"
+};
+
+const RAW_SCHEDULE = {
+  1: [
+    ["Ин.яз", "№40/50"],
+    ["Обществознание", "№23"],
+    ["Матем (Алгебра)", "№26"],
+    ["Физкультура", "Спортзал"],
+    ["Обществознание", "№23"],
+    ["Родной русский", "№33"],
+    ["Литература", "№33"]
+  ],
+  2: [
+    ["Биология", "№36"],
+    ["Физика", "№29"],
+    ["Русский язык", "№33"],
+    ["Литература", "№33"],
+    ["Ин.яз / Информ.", "№40/27"],
+    ["История", "№23"],
+    ["Матем (Геометрия)", "№26"]
+  ],
+  3: [
+    ["География", "№32"],
+    ["Химия", "Химия"],
+    ["Ин.яз", "№40/50"],
+    ["Обществознание", "№23"],
+    ["Обществознание", "№23"],
+    ["Ин.яз / Информ.", "№50/27"],
+    ["Русский язык (ЭК)", "№33"]
+  ],
+  4: [
+    ["Физика", "№29"],
+    ["Ин.яз / Информ.", "№40/27"],
+    ["Матем (Алгебра)", "№26"],
+    ["Физкультура", "Спортзал"],
+    ["Русский язык", "№33"],
+    ["Родной русский", "№33"],
+    ["Матем (Алгебра)", "№26"]
+  ],
+  5: [
+    ["История", "№23"],
+    ["Литература", "№33"],
+    ["Ин.яз", "№40/50"],
+    ["Ин.яз / Информ.", "№50/27"],
+    ["ОБЗР", "№34"],
+    ["Матем (Алгебра)", "№26"],
+    ["Матем (ВиС)", "№26"]
+  ],
+  6: [],
+  0: []
+};
+
+const SCHEDULE = Object.fromEntries(
+  Object.entries(RAW_SCHEDULE).map(([day, list]) => [
+    Number(day),
+    list.map(([subject, room], i) => ({
+      subject,
+      room,
+      start: BELLS[i].start,
+      end: BELLS[i].end
+    }))
+  ])
+);
+
+function toMin(t) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function render() {
+  const now = new Date();
+  const day = now.getDay();
+  const lessons = SCHEDULE[day] || [];
+  const widgetEl = document.getElementById("widget");
+
+  if (lessons.length === 0) {
+    const nextNote = day === 6
+      ? "Завтра воскресенье — тоже выходной"
+      : "Завтра понедельник — 1-й урок: Ин.яз (№40/50)";
+
+    widgetEl.innerHTML = `
+      <div class="dayoff-box">
+        <div class="dayoff-tag">${DAY_NAMES[day].toUpperCase()}</div>
+        <div class="dayoff-title">😎 Выходной</div>
+        <div class="dayoff-sub">${nextNote}</div>
+      </div>
+    `;
+    return;
+  }
+
+  const curMin = now.getHours() * 60 + now.getMinutes();
+
+  let activeIdx = lessons.findIndex(l => curMin >= toMin(l.start) && curMin < toMin(l.end));
+  let isBreak = false;
+
+  if (activeIdx === -1) {
+    activeIdx = lessons.findIndex(l => curMin < toMin(l.start));
+    isBreak = true;
+  }
+
+  const current = activeIdx !== -1 ? lessons[activeIdx] : null;
+  const next = activeIdx !== -1 ? (isBreak ? lessons[activeIdx] : lessons[activeIdx + 1]) : null;
+
+  let minsLeft = 0;
+  let deg = 0;
+  if (current) {
+    const target = isBreak ? toMin(current.start) : toMin(current.end);
+    const total = isBreak ? 15 : (toMin(current.end) - toMin(current.start));
+    minsLeft = Math.max(0, target - curMin);
+    deg = Math.round(((total - minsLeft) / total) * 360);
+  }
+
+  const listHtml = lessons.map((l, i) => `
+    <div class="row ${i === activeIdx ? 'active' : ''}">
+      <span>${i + 1}.</span>
+      <b>${l.subject}</b>
+      <span>(${l.room})</span>
+    </div>
+  `).join("");
+
+  widgetEl.innerHTML = `
+    <div class="left">
+      <div>
+        <div class="meta">${current ? `${current.room} <span>${isBreak ? 'ПЕРЕМЕНА' : 'УРОК ' + (activeIdx + 1)}</span>` : 'Уроки окончены'}</div>
+        <div class="title"><span class="book">📖</span><span>${current ? current.subject : 'Отдых'}</span></div>
+      </div>
+      <div class="bottom">
+        <div class="ring" style="--deg:${deg}deg"><span>${minsLeft}</span></div>
+        <div>
+          <div class="next-label">Далее:</div>
+          <div class="next-subj">${next ? `🏛 ${next.subject} (${next.room})` : 'Конец дня'}</div>
+        </div>
+      </div>
+    </div>
+    <div class="right">${listHtml}</div>
+  `;
+}
+
+render();
+setInterval(render, 15000);
+</script>
+</body>
+</html>
